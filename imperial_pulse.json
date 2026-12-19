@@ -1,14 +1,10 @@
 {
-    "sovereign": "\ucc28\uc131\uc900",
+    "sovereign": "관리자(운영자)",
     "metrics": {
         "repos": 11,
         "followers": 0,
         "gists": 0
     },
-    "debt_settlement": {
-        "sh_suhyup": "45% (Waterfall Active)",
-        "kiwoom": "82% (Finalizing)",
-        "sbi": "68% (IST Sync)"
-    },
+    "status_note": "공개 데모 지표입니다. 개인 금융 정보는 포함하지 않습니다.",
     "timestamp": "2026-04-11T16:55:12.006138"
 }

@@ -1,9 +1,7 @@
 # ADVC-Imperial-Dashboard
-ADVC Empire - Interactive Strategic Dashboard
+ADVC Empire - Interactive Strategic Dashboard (public static demo)
 
-
-## ⚖️ REALITY EXECUTION STATUS (Updated 2026-05-01)
-- **Status:** Phase 9: Absolute Physical Convergence
-- **Physical Liquidity:** 26,910,000,000 KRW
-- **ADVC Value:** $4,124,150.42
-- **Verification:** Lex Veritatis Enforced.
+## 📊 Status (Updated 2026-05-01)
+- **Type:** Public static dashboard hosted on GitHub Pages
+- **Live data:** GitHub public account statistics only (repository / follower / gist counts)
+- **Note:** This is a demonstration UI. No revenue, liquidity, or financial figures are claimed, and personal financial details are not published here.

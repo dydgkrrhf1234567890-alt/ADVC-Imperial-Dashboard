@@ -30,13 +30,13 @@
 </head>
 <body>
         <div id="reality-badge" style="background: linear-gradient(45deg, #ffd700, #ff8c00); color: black; padding: 10px; text-align: center; font-weight: bold; border-bottom: 2px solid black;">
-            AUTHENTICATED REALITY: Phase 9: Absolute Physical Convergence | ACTIVE LIQUIDITY: 26,910,000,000 KRW
+            ADVC EMPIRE · PUBLIC DEMO DASHBOARD | 실시간 GitHub 공개 통계만 표시 (수익·유동성 수치 없음)
         </div>
         
     <header>
         <div class="live-indicator"><div class="pulse"></div> IMPERIAL SYNC ACTIVE</div>
         <h1>ADVC EMPIRE - GENESIS GATE v2.0</h1>
-        <p style="letter-spacing: 3px; color: #aaa;">[차성준 창조주님의 무한 영토 관제실]</p>
+        <p style="letter-spacing: 3px; color: #aaa;">[운영자(관리자)의 영토 관제실]</p>
     </header>
 
     <main style="width:100%; max-width:1200px;">
@@ -66,7 +66,7 @@
             <!-- 활성화 의례 -->
             <div class="card">
                 <h3>활성화 의례</h3>
-                <input id="intent" placeholder="오늘의 지배 의도 (예: SH수협 상환 브릿지 강화)" />
+                <input id="intent" placeholder="오늘의 지배 의도 (예: 분기 목표 브릿지 강화)" />
                 <div class="btn-row">
                     <button onclick="activate()">의례 집행</button>
                     <button class="ghost" onclick="setExampleIntent()">예시</button>
@@ -77,7 +77,7 @@
             <!-- 정화 프로토콜 -->
             <div class="card">
                 <h3>정화 프로토콜</h3>
-                <textarea id="items" style="height:80px;" placeholder="소멸시킬 부채 또는 노이즈 리스트"></textarea>
+                <textarea id="items" style="height:80px;" placeholder="정리할 항목 또는 노이즈 리스트"></textarea>
                 <div class="btn-row">
                     <button onclick="clean()">정화 실행</button>
                     <button class="ghost" onclick="fillExampleItems()">자동 완성</button>
@@ -104,39 +104,106 @@
 
     <script>
         const username = 'dydgkrrhf1234567890-alt';
+        // 로그·저장소 목록은 모두 textContent로만 렌더링한다 (innerHTML 미사용 → DOM XSS 차단).
+        const LOG_STORAGE_KEY = 'advc_live_logs_v2';
+        const LEGACY_LOG_KEY = 'advc_live_logs';
+        const MAX_LOG_LINES = 200;
+        let logLines = [];
 
-        function log(msg) {
-            const logs = document.getElementById('logs');
+        function renderLogs() {
+            const el = document.getElementById('logs');
+            el.textContent = logLines.length ? logLines.join('\n') : '[로그 없음] 제국 엔진이 대기 중입니다.';
+        }
+
+        function appendLogLine(text) {
             const time = new Date().toLocaleTimeString();
-            logs.innerHTML = `[${time}] ${msg}\n` + logs.innerHTML;
-            localStorage.setItem('advc_live_logs', logs.innerHTML);
+            logLines.unshift(`[${time}] ${String(text)}`);
+            if (logLines.length > MAX_LOG_LINES) logLines.length = MAX_LOG_LINES;
+            try { localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logLines)); } catch (e) { /* 저장소 사용 불가 시 메모리 로그만 유지 */ }
+            renderLogs();
+        }
+
+        function log(msg) { appendLogLine(msg); }
+
+        function loadLogs() {
+            logLines = [];
+            try {
+                const saved = localStorage.getItem(LOG_STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        logLines = parsed.filter(line => typeof line === 'string').slice(0, MAX_LOG_LINES);
+                    }
+                } else {
+                    // 구버전은 로그를 HTML 문자열로 저장했다 → 태그를 제거해 순수 텍스트로만 이관한다.
+                    const legacy = localStorage.getItem(LEGACY_LOG_KEY);
+                    if (legacy) {
+                        const doc = new DOMParser().parseFromString(legacy, 'text/html');
+                        logLines = (doc.body.textContent || '')
+                            .split('\n')
+                            .map(line => line.trim())
+                            .filter(Boolean)
+                            .slice(0, MAX_LOG_LINES);
+                        try { localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logLines)); } catch (e) { /* ignore */ }
+                        localStorage.removeItem(LEGACY_LOG_KEY);
+                    }
+                }
+            } catch (e) {
+                logLines = [];
+            }
+            renderLogs();
+        }
+
+        function clearLogs() {
+            logLines = [];
+            try {
+                localStorage.removeItem(LOG_STORAGE_KEY);
+                localStorage.removeItem(LEGACY_LOG_KEY);
+            } catch (e) { /* ignore */ }
+            renderLogs();
         }
 
         async function fetchImperialStats() {
             try {
                 // Fetch User Stats
                 const userRes = await fetch(`https://api.github.com/users/${username}`);
+                if (!userRes.ok) throw new Error(`GitHub user API ${userRes.status}`);
                 const userData = await userRes.json();
-                
-                // Numbers that move!
-                animateValue("repo-count", 0, userData.public_repos, 1000);
-                animateValue("follower-count", 0, userData.followers, 1000);
-                animateValue("gits-count", 0, userData.public_gists, 1000);
+
+                const repoCount = Number(userData.public_repos) || 0;
+                animateValue("repo-count", 0, repoCount, 1000);
+                animateValue("follower-count", 0, Number(userData.followers) || 0, 1000);
+                animateValue("gits-count", 0, Number(userData.public_gists) || 0, 1000);
 
                 // Fetch Recent Repos
                 const repoRes = await fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=5`);
+                if (!repoRes.ok) throw new Error(`GitHub repos API ${repoRes.status}`);
                 const repos = await repoRes.json();
-                
-                let repoHtml = '<strong>최근 확장 영토:</strong>';
-                repos.forEach(repo => {
-                    const date = new Date(repo.updated_at).toLocaleDateString();
-                    repoHtml += `<div class="repo-item"><span>${repo.name}</span><span style="color:#666">${date}</span></div>`;
-                });
-                document.getElementById('latest-repos').innerHTML = repoHtml;
-                
-                log(`[시스템] 깃허브 영토 실시간 동기화 완료 (저장소: ${userData.public_repos}개)`);
+
+                const container = document.getElementById('latest-repos');
+                container.textContent = '';
+                const heading = document.createElement('strong');
+                heading.textContent = '최근 확장 영토:';
+                container.appendChild(heading);
+
+                if (Array.isArray(repos)) {
+                    repos.forEach(repo => {
+                        const row = document.createElement('div');
+                        row.className = 'repo-item';
+                        const nameEl = document.createElement('span');
+                        nameEl.textContent = String((repo && repo.name) || '');
+                        const dateEl = document.createElement('span');
+                        dateEl.style.color = '#666';
+                        dateEl.textContent = (repo && repo.updated_at) ? new Date(repo.updated_at).toLocaleDateString() : '';
+                        row.appendChild(nameEl);
+                        row.appendChild(dateEl);
+                        container.appendChild(row);
+                    });
+                }
+
+                appendLogLine(`[시스템] 깃허브 영토 실시간 동기화 완료 (저장소: ${repoCount}개)`);
             } catch (e) {
-                log(`[오류] 깃허브 동기화 실패. 통신 결계를 확인하십시오.`);
+                appendLogLine(`[오류] 깃허브 동기화 실패. 통신 결계를 확인하십시오.`);
             }
         }
 
@@ -146,7 +213,7 @@
             const step = (timestamp) => {
                 if (!startTimestamp) startTimestamp = timestamp;
                 const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-                obj.innerText = Math.floor(progress * (end - start) + start);
+                obj.textContent = Math.floor(progress * (end - start) + start);
                 if (progress < 1) {
                     window.requestAnimationFrame(step);
                 }
@@ -156,21 +223,18 @@
 
         function activate() {
             const val = document.getElementById('intent').value;
-            document.getElementById('activateRes').innerText = `[승인] "${val}" 의지가 제국 엔진에 동기화되었습니다.`;
+            document.getElementById('activateRes').textContent = `[승인] "${val}" 의지가 제국 엔진에 동기화되었습니다.`;
             log(`의례 집행: ${val}`);
         }
 
         function clean() {
             const items = document.getElementById('items').value;
-            document.getElementById('cleanRes').innerText = `정화 완료. 차성준님의 명의로 부채 상환 패킷이 사출되었습니다.`;
+            document.getElementById('cleanRes').textContent = `정화 완료. 운영자(관리자) 명의로 정화 패킷이 기록되었습니다.`;
             log(`정화 프로토콜 실행: ${items.split('\n')[0]} 외 노이즈 소거`);
         }
 
-        function setExampleIntent() { document.getElementById('intent').value = "차성준 명의로 수협은행 전세대출 1차 상환 브릿지 가동"; }
-        function fillExampleItems() { document.getElementById('items').value = "SH수협은행 전세대금\n키움저축은행 대출\nSBI저축은행 신용대출"; }
-        
-        function loadLogs() { document.getElementById('logs').innerHTML = localStorage.getItem('advc_live_logs') || '[로그 없음] 제국 엔진이 대기 중입니다.'; }
-        function clearLogs() { localStorage.removeItem('advc_live_logs'); loadLogs(); }
+        function setExampleIntent() { document.getElementById('intent').value = "분기 목표 상환 브릿지 가동"; }
+        function fillExampleItems() { document.getElementById('items').value = "은행 A 대출 항목\n은행 B 대출 항목\n은행 C 신용 항목"; }
 
         window.onload = () => {
             loadLogs();
